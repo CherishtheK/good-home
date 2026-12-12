@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light;
+  color: #25352c;
+  background: #faf9f4;
+  font: 16px system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+.mast {
+  padding: 1.15rem max(5vw, 1.25rem);
+  border-bottom: 1px solid #d8dfd4;
+}
+
+.brand {
+  color: inherit;
+  font: 700 1.65rem Georgia, serif;
+  text-decoration: none;
+}
+
+.brand span { color: #866329; }
+
+main {
+  width: min(calc(100% - 2.5rem), 960px);
+  margin: clamp(2.75rem, 10vw, 7rem) auto;
+}
+
+.region {
+  color: #255b43;
+  font-weight: 700;
+  margin: 0 0 .75rem;
+}
+
+h1 {
+  margin: 0 0 1.25rem;
+  font: 500 clamp(2.85rem, 8vw, 5.7rem)/1.04 Georgia, serif;
+  letter-spacing: -.06em;
+}
+
+.intro, .note {
+  max-width: 56ch;
+  color: #526358;
+  line-height: 1.6;
+}
+
+.intro { font-size: 1.12rem; }
+
+.cta {
+  display: inline-block;
+  margin-top: .85rem;
+  padding: .9rem 1.1rem;
+  border-radius: .45rem;
+  background: #255b43;
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cta:hover { background: #1b4834; }
+.cta:focus-visible, .brand:focus-visible { outline: 3px solid #996817; outline-offset: 4px; }
+.note { font-size: .9rem; }

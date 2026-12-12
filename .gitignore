@@ -1,0 +1,13 @@
+.venv/
+.env
+.env.*
+__pycache__/
+*.pyc
+data/
+private_keys.json
+*-data.json
+*_data.json
+
+rescuegroups.key
+*.digest.lock
+*.eml
