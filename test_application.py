@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from pypdf import PdfReader
 
-from application import QUESTIONS, downloaded_pdf, pdf_bytes
+from application import QUESTIONS, downloaded_pdf, pdf_bytes, store_listings
 from conversation import reply
 from downloads import make_server
 from matching import Dog, Store
@@ -34,7 +34,7 @@ class ApplicationFlow(TestCase):
             send("Set watch: adult dogs within 30 miles of Oakland")
             self.assertIn("Prepare application 1", send("preview Oakland").text)
             self.assertFalse(send("preview").shown)
-            self.assertIn("Run `preview`", reply(store, "other-owner", "Prepare application 1").text)
+            self.assertIn("Say `preview oakland`", reply(store, "other-owner", "Prepare application 1").text)
             self.assertIn("Question 1 of 6", send("Prepare application 1").text)
             self.assertIn("Question 1 of 6", send("Confirm application").text)
             self.assertIn("without contact details", send("example@not-real.test").text)
@@ -95,3 +95,16 @@ class ApplicationFlow(TestCase):
     def test_can_leave_answers_blank(self):
         output = PdfReader(BytesIO(pdf_bytes("Fern", {"0": ""})))
         self.assertFalse(output.get_fields()[QUESTIONS[0][1]].get("/V"))
+
+    def test_wrong_shelter_suggests_an_oakland_choice(self):
+        with TemporaryDirectory() as directory:
+            store = Store(Path(directory) / "test.sqlite3", application_url="https://goodhome.example")
+            other = Dog("other:1", "Birch", "Oakland", "medium", "adult", None, "",
+                        listing_url="https://example.org/adopt/birch")
+            store_listings(store, "owner", [other])
+            rejected = reply(store, "owner", "Prepare application 1").text
+            self.assertIn("Prepare Oakland application: Dog name", rejected)
+            store_listings(store, "owner", [other, *OaklandFeed().snapshot(None)])
+            mixed = reply(store, "owner", "Prepare application 1").text
+            self.assertIn("Fern — `Prepare application 2`", mixed)
+            self.assertIn("Question 1 of 6", reply(store, "owner", "Prepare application 2").text)

@@ -150,24 +150,37 @@ def follow_up(draft):
 
 def start(store, owner, choice):
     choices = read_state(store, owner, "application_choices") or []
+    oakland = [(index, dog["name"]) for index, dog in enumerate(choices, 1) if dog["shelter"] == "oakland"]
+    next_step = (
+        "To start an editable PDF, choose an Oakland Animal Services dog from these results: "
+        + " · ".join(f"{name} — `Prepare application {index}`" for index, name in oakland)
+        if oakland else
+        f"Say `preview oakland`, or choose a dog on [Oakland's website]({OAKLAND_PROCESS}) "
+        "and send `Prepare Oakland application: Dog name`."
+    )
     if not choices:
-        return "Run `preview` or `New matches` to see dogs first."
+        return next_step
     if not choice:
-        return "Which dog? " + " · ".join(f"{index}. {item['name']}" for index, item in enumerate(choices, 1)) + (
-            "\n\nSay `Prepare application 1` or `Prepare application: dog name`."
-        )
+        return next_step
     if choice.isdecimal() and len(choice) <= 3:
         index = int(choice)
         selected = choices[index - 1:index] if index else []
     else:
         selected = [item for item in choices if item["name"].casefold() == choice.casefold()]
     if len(selected) != 1:
-        return "Choose the number of a dog from your latest results. Say `Prepare application` to see the choices."
+        return "I couldn't identify that dog in your latest results. " + next_step
     dog = selected[0]
     if not dog["shelter"]:
-        return "Open this dog's original listing for its organization's application. I can prefill only Oakland Animal Services forms."
+        return (
+            f"**{dog['name']}** is outside the Oakland Animal Services PDF workflow. "
+            f"See the [original listing]({dog['url']}) for its adoption instructions.\n\n{next_step}"
+            if dog["url"] else next_step
+        )
     if dog["shelter"] == "eastbay":
-        return f"{dog['name']} is listed by East Bay SPCA. Follow the [East Bay SPCA questionnaire and visit instructions]({EAST_BAY_PROCESS})."
+        return (
+            f"{dog['name']} is listed by East Bay SPCA. Follow its [questionnaire and visit instructions]({EAST_BAY_PROCESS})."
+            f"\n\n{next_step}"
+        )
     return start_oakland(store, owner, dog["name"], dog["url"])
 
 
