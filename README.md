@@ -7,8 +7,6 @@ Good Home is a Fetch.ai agent that finds real Bay Area adoption listings, rememb
 
 **Agent address** `agent1qwk7r0y85dhpm44jawy7mnkcf5unlgrl47vuvqfk84pc0pl47rnf7cz28dw`. [Chat with Good Home in ASI:One](https://asi1.ai/ai/agent1qwk7r0y85dhpm44jawy7mnkcf5unlgrl47vuvqfk84pc0pl47rnf7cz28dw).
 
-[Live demo](https://good-home-vercel.vercel.app) · [Agentverse profile](https://agentverse.ai/agents/details/agent1qwk7r0y85dhpm44jawy7mnkcf5unlgrl47vuvqfk84pc0pl47rnf7cz28dw/profile) · [Deploy the web entry page](vercel/README.md)
-
 ## Try the workflow
 
 In ASI:One:
@@ -44,6 +42,18 @@ Other commands are `Check now`, `Status`, `Update watch: ...`, and `Delete watch
 ## Guided intake in ASI:One
 
 Say “Find me a small adult dog.” Good Home asks for a location if needed, then asks about cat compatibility and allergy or shedding concerns only if they were not mentioned. Say `Search now` after choosing a location to skip the optional questions, or `Cancel search` to abandon the draft. A concern about allergies is kept as a note, since the source cannot verify suitability. `Set watch: …` and `Update watch: …` still allow a one-message search.
+
+### OpenAI search interpretation (optional)
+
+Enable V2 by setting the agent process's `OPENAI_API_KEY` or by saving a key next to its SQLite database:
+
+```sh
+python setup_openai.py --key-file /path/to/openai.key
+```
+
+Run this from your own terminal. The key is entered with echo disabled, tested with one synthetic request, then written with owner-only permissions. Use a key issued by the API organization that holds your credit. The agent reads the file when a new message arrives. Set `GOOD_HOME_OPENAI_KEY_FILE` if the file lives elsewhere, or `GOOD_HOME_OPENAI_MODEL` to override the default `gpt-5.4-mini`. For a hosted agent, store the key in the server's environment or secret manager. Keep the key outside your Git repository and client-side code.
+
+OpenAI receives search messages for interpretation. Good Home keeps watch state and task execution in Python. The model returns structured preferences, which are validated locally, and Good Home asks about any details it still needs. The Responses API request uses `store: false`. Application answers and PDF contents are handled locally, and the rules still handle searches when the key is absent or the model call fails.
 
 ## Run the Fetch.ai agent
 

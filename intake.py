@@ -128,6 +128,35 @@ def answer(draft, text):
     return True
 
 
+def apply_model_preferences(draft, fields, previous_city=""):
+    """Merge only stated fields, then let the existing intake pick the next question."""
+    watch = draft["watch"]
+    for name in ("age", "size"):
+        if fields[name] is not None:
+            watch[name] = fields[name]
+    for name, watch_key in (("cats", "cats"), ("allergy", "allergy_note")):
+        if fields[name] is not None:
+            watch[watch_key] = fields[name]
+            draft[f"{name}_set"] = True
+    if fields["whole_bay_area"] and not fields["city"]:
+        watch["city"], watch["radius"] = "", None
+        draft["location_set"], draft["travel_minutes"] = True, ""
+        return
+    if fields["city"] and fields["city"] != watch["city"]:
+        watch["city"], watch["radius"] = fields["city"], None
+    if fields["radius_miles"] is not None:
+        watch["radius"] = fields["radius_miles"]
+        watch["city"] = watch["city"] or previous_city
+        draft["travel_minutes"] = ""
+    elif fields["travel_minutes"] is not None:
+        draft["travel_minutes"] = f"{fields['travel_minutes']:g}"
+    if watch["city"] and not draft.get("travel_minutes"):
+        watch["radius"] = watch["radius"] or 30
+        draft["location_set"] = True
+    elif fields["travel_minutes"] is not None or fields["radius_miles"] is not None:
+        draft["location_set"] = False
+
+
 def final_watch(draft):
     watch = draft["watch"]
     if not watch["city"]:

@@ -185,7 +185,7 @@ def continue_intake(store, owner, draft):
     return finish_watch(store, owner, intake.final_watch(draft), draft["chinese"])
 
 
-def reply(store: Store, owner: str, text: str):
+def reply(store: Store, owner: str, text: str, interpret_search=None):
     text = text.strip()
     command = text.casefold().rstrip(".?!。？！")
     status = store.status(owner)
@@ -249,6 +249,25 @@ def reply(store: Store, owner: str, text: str):
             watch = replace(watch, allergy_note=True)
         return finish_watch(store, owner, watch)
 
+    pending = intake.next_field(draft) if draft else None
+    if draft and not DIRECT_DOG_SEARCH.search(text) and (not pending or intake.answer(draft, text)):
+        return continue_intake(store, owner, draft)
+
+    if interpret_search and (fields := interpret_search(text, pending)):
+        travel_time = intake.TRAVEL_TIME.search(text)
+        if travel_time and not intake.DISTANCE.search(text):
+            fields = dict(fields, radius_miles=None, travel_minutes=float(travel_time[1]))
+        if fields["intent"] == "search":
+            new_draft = intake.begin("")
+            new_draft["chinese"] = bool(re.search(r"[\u4e00-\u9fff]", text))
+            intake.apply_model_preferences(new_draft, fields, previous_city)
+            return continue_intake(store, owner, new_draft)
+        if draft and fields["intent"] == "answer":
+            intake.apply_model_preferences(draft, fields, previous_city)
+            if fields["skip"] and intake.next_field(draft) == pending:
+                intake.answer(draft, "skip")
+            return continue_intake(store, owner, draft)
+
     if SEARCH_INTENT.search(text):
         try:
             new_draft = intake.begin(text, previous_city)
@@ -256,8 +275,6 @@ def reply(store: Store, owner: str, text: str):
             return Reply(f"{error}\n\nTry: {EXAMPLE}")
         return continue_intake(store, owner, new_draft)
     if draft:
-        if not intake.next_field(draft) or intake.answer(draft, text):
-            return continue_intake(store, owner, draft)
         if intake.next_field(draft) == "location" and not draft.get("travel_minutes"):
             if draft["chinese"]:
                 return Reply("我没认出你输入的湾区城市。可以试「Milpitas，10 英里」，或输入「湾区」查看整个湾区。")

@@ -9,5 +9,7 @@ private_keys.json
 *_data.json
 
 rescuegroups.key
+openai.key
+.openai-key-*
 *.digest.lock
 *.eml
