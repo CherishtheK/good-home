@@ -77,6 +77,12 @@ class DailyAdoptionWatch(TestCase):
         self.assertIn("live with cats", self.send("10 miles").text)
         self.assertIn("within 10 miles of Oakland", self.send("Search now").text)
 
+    def test_location_follow_up_accepts_milpitas(self):
+        self.assertIn("Which Bay Area city", self.send("Find me an adult dog").text)
+        self.assertIn("couldn't recognize", self.send("Atlantis").text)
+        self.assertIn("live with cats", self.send("Milpitas").text)
+        self.assertIn("within 30 miles of Milpitas", self.send("Search now").text)
+
     def test_follow_up_answers_survive_restart_and_do_not_search_early(self):
         first = self.send("我想找一只小型成犬")
         self.assertIn("哪个城市", first.text)

@@ -23,6 +23,7 @@ CITIES = {
     "Alameda": (37.7652, -122.2416, r"alameda|阿拉米达"),
     "San Mateo": (37.5630, -122.3255, r"san mateo|圣马特奥"),
     "San Jose": (37.3382, -121.8863, r"san jos[eé]|圣何塞"),
+    "Milpitas": (37.43314, -121.89093, r"\bmilpitas\b|苗必达|米尔皮塔斯"),
     "Palo Alto": (37.4419, -122.1430, r"palo alto|帕洛阿尔托"),
     "Fremont": (37.5483, -121.9886, r"fremont|弗里蒙特"),
     "Walnut Creek": (37.9101, -122.0652, r"walnut creek|核桃溪"),

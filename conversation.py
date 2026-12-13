@@ -258,6 +258,10 @@ def reply(store: Store, owner: str, text: str):
     if draft:
         if not intake.next_field(draft) or intake.answer(draft, text):
             return continue_intake(store, owner, draft)
+        if intake.next_field(draft) == "location" and not draft.get("travel_minutes"):
+            if draft["chinese"]:
+                return Reply("我没认出你输入的湾区城市。可以试「Milpitas，10 英里」，或输入「湾区」查看整个湾区。")
+            return Reply("I couldn't recognize a supported Bay Area city. Try 'Milpitas, 10 miles', or say 'Bay Area' to search the whole area.")
         return Reply(intake.prompt(draft))
     if status is not None:
         return Reply("Tell me what dog you'd like to find, or say 'New matches' to check your existing watch.")
