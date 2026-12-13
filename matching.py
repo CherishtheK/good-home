@@ -18,7 +18,7 @@ class FeedUnavailable(RuntimeError):
 
 CITIES = {
     "San Francisco": (37.7749, -122.4194, r"san francisco|\bsf\b|旧金山|三藩市"),
-    "Oakland": (37.8044, -122.2712, r"oakland|奥克兰"),
+    "Oakland": (37.8044, -122.2712, r"\b(?:oakland|okland)\b|奥克兰"),
     "Berkeley": (37.8715, -122.2730, r"berkeley|伯克利"),
     "Alameda": (37.7652, -122.2416, r"alameda|阿拉米达"),
     "San Mateo": (37.5630, -122.3255, r"san mateo|圣马特奥"),

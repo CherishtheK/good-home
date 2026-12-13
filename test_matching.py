@@ -67,6 +67,16 @@ class DailyAdoptionWatch(TestCase):
     def test_distance_without_a_known_city_asks_for_one(self):
         self.assertIn("Which Bay Area city", self.send("Find me a dog within 30mi and not puppy").text)
 
+    def test_location_follow_up_accepts_oakland_typo_and_explains_travel_time(self):
+        self.assertIn("Which Bay Area city", self.send("Find me an adult dog").text)
+        clarification = self.send("Okland 20min").text
+        self.assertIn("Got it, Oakland", clarification)
+        self.assertIn("20 minutes", clarification)
+        self.assertIn("What radius", clarification)
+        self.assertIsNone(self.store.status("alice"))
+        self.assertIn("live with cats", self.send("10 miles").text)
+        self.assertIn("within 10 miles of Oakland", self.send("Search now").text)
+
     def test_follow_up_answers_survive_restart_and_do_not_search_early(self):
         first = self.send("我想找一只小型成犬")
         self.assertIn("哪个城市", first.text)

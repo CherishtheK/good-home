@@ -6,6 +6,8 @@ from dataclasses import asdict
 from matching import Watch, parse_watch
 
 BAY_AREA = re.compile(r"\bbay area\b|湾区", re.I)
+TRAVEL_TIME = re.compile(r"\b(\d+(?:\.\d+)?)\s*[- ]?\s*(?:min(?:ute)?s?\b|分钟)", re.I)
+DISTANCE = re.compile(r"\d\s*(?:mi\b|miles?\b|km\b|kilometers?\b|公里|英里)", re.I)
 CAT_NO = re.compile(r"\b(?:no cats?(?: at home)?|no cat requirement|no pets?)\b|家里没猫|家里没有猫|猫不限|不用考虑猫", re.I)
 ALLERGY_NO = re.compile(
     r"\b(?:no allerg(?:y|ies)|not allergic|no allergy concerns?|(?:don['’]t|do not) have allergies)\b"
@@ -47,9 +49,11 @@ def begin(text, previous_city=""):
     watch = asdict(parsed)
     concern = allergy_mentioned(text)
     watch["allergy_note"] = concern is True
+    time = TRAVEL_TIME.search(text) if not DISTANCE.search(text) else None
     return {
         "watch": watch,
-        "location_set": bool(parsed.city or (parsed.radius is None and BAY_AREA.search(text))),
+        "location_set": not time and bool(parsed.city or (parsed.radius is None and BAY_AREA.search(text))),
+        "travel_minutes": time[1] if time else "",
         "cats_set": parsed.cats or bool(CAT_NO.search(text)),
         "allergy_set": concern is not None,
         "chinese": bool(re.search(r"[\u4e00-\u9fff]", text)),
@@ -62,6 +66,16 @@ def next_field(draft):
 
 def prompt(draft):
     field = next_field(draft)
+    if field == "location" and draft.get("travel_minutes"):
+        city = draft["watch"]["city"]
+        if city:
+            if draft["chinese"]:
+                return f"城市已记下：{city}。你说的是 {draft['travel_minutes']} 分钟，我目前按距离筛选。你想用多大的搜索半径？例如「10 英里」。"
+            return (f"Got it, {city}. You gave a travel time of {draft['travel_minutes']} minutes. "
+                    "I can search by distance. What radius should I use, for example 10 miles?")
+        if draft["chinese"]:
+            return "目前我按距离筛选。请告诉我湾区城市和搜索半径，例如「Oakland，10 英里」。"
+        return "I can search by distance. Which Bay Area city and radius should I use? For example: Oakland, 10 miles."
     return PROMPTS[field][int(draft["chinese"])] if field else ""
 
 
@@ -76,14 +90,21 @@ def answer(draft, text):
         return True
     if field == "location":
         try:
-            location = parse_watch(text, allow_partial=True)
+            location = parse_watch(text, previous_city=watch["city"], allow_partial=True)
         except ValueError:
             return False
+        has_distance = bool(DISTANCE.search(text))
+        time = TRAVEL_TIME.search(text) if not has_distance else None
+        if time:
+            watch["city"] = location.city or watch["city"]
+            draft["travel_minutes"] = time[1]
+            return True
         if location.city:
             watch["city"] = location.city
+            if draft.get("travel_minutes") and not has_distance:
+                return True
             # Retain a radius stated earlier if the user only answered with a city.
-            explicit_distance = re.search(r"\d\s*(mi\b|miles?\b|km\b|公里|英里)", text, re.I)
-            watch["radius"] = location.radius if explicit_distance else watch["radius"] or location.radius
+            watch["radius"] = location.radius if has_distance else watch["radius"] or location.radius
         elif BAY_AREA.search(text) or value in SKIP:
             watch["city"], watch["radius"] = "", None
         else:

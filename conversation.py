@@ -240,6 +240,8 @@ def reply(store: Store, owner: str, text: str):
     previous_city = status[0].city if status else ""
     if explicit:
         try:
+            if intake.TRAVEL_TIME.search(explicit[1]) and not intake.DISTANCE.search(explicit[1]):
+                return continue_intake(store, owner, intake.begin(explicit[1], previous_city))
             watch = parse_watch(intake.CAT_NO.sub("", explicit[1]), previous_city)
         except ValueError as error:
             return Reply(f"{error}\n\nTry: {EXAMPLE}")
